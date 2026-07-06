@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>Fate/Text Sandbox - Phase 4 Combat</title>
+    <style>
+        /* ==========================================================================
+           [CSS-1] 基礎全域設定與佈局 (BASE & LAYOUT)
+           ========================================================================== */
+        body {
+            background-color: #0b0c10;            
+            color: #ffffff;                         
+            font-family: "標楷體", "KaiTi", serif;  
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            height: 100vh;      
+            overflow: hidden;   
+        }
+
+        .main-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            gap: 25px;
+        }
+
+        .left-panel {
+            flex: 0 0 720px; 
+            display: flex;
+            flex-direction: column;
+        }
+
+        .right-panel {
+            flex: 1; 
+            display: flex;
+            flex-direction: column;
+            min-width: 300px;
+        }
+
+        /* ==========================================================================
+           [CSS-2] 核心組件與排版 (COMPONENTS & TYPOGRAPHY)
+           ========================================================================== */
+        h1 {
+            color: #ffffff;
+            text-shadow: 0 0 8px rgb(109, 109, 109);
+            border-bottom: 2px solid #ffffff;
+            padding-bottom: 8px;
+            margin-top: 0;
+            margin-bottom: 10px;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .section-title {
+            color: #ffffff; 
+            font-weight: bold;
+            font-size: 15px;
+            margin: 0;
+        }
+
+        button {
+            background-color: #0b0c10;
+            color: #ffffff;
+            border: 1px solid #ffffff;
+            padding: 12px 16px;
+            font-family: "標楷體", "KaiTi", serif;
+            font-size: 15px;
+            cursor: pointer;
+            transition: background 0.2s;
+            width: 100%;
+        }
+
+        button:hover {
+            background-color: #ffffff;
+            color: #0b0c10;
+        }
+
+        /* ==========================================================================
+           [CSS-3] 特定模組樣式 (SPECIFIC MODULES)
+           ========================================================================== */
+        /* --- 頂部儀表板區 --- */
+        .top-dashboard {
+            display: flex;
+            gap: 20px;
+            align-items: stretch;
+            margin-bottom: 15px;
+        }
+        .status-box { flex: 2; }
+        .action-box { flex: 1; }
+
+        .hud-panel, .action-panel {
+            background-color: #1f2833; 
+            padding: 10px; 
+            border: 1px solid #ffffff; 
+            margin-top: 5px;
+            box-sizing: border-box;
+        }
+
+        .hud-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            font-size: 13px; 
+            line-height: 1.4;
+        }
+
+        .action-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 12px;
+            height: calc(100% - 20px);
+        }
+
+        /* --- 戰術地圖區 --- */
+        #map-container button {
+            width: auto;
+            padding: 8px 16px;
+            font-size: 14px;
+            background-color: #1f2833;
+        }
+
+        /* --- 戰報通訊區 --- */
+        #narrative-box {
+            background-color: #000000; 
+            border: 1px solid #ffffff; 
+            padding: 15px; 
+            overflow-y: auto; 
+            font-family: '標楷體', 'KaiTi', serif; 
+            font-size: 15px; 
+            line-height: 1.6;
+            flex-grow: 1; 
+            margin-top: 8px;
+        }
+
+        .engage-btn {
+            background-color: #8b0000;
+            color: white;
+            border: 1px solid #ff4444;
+            padding: 2px 8px;
+            font-size: 13px;
+            width: auto;
+            margin-left: 10px;
+        }
+        .engage-btn:hover { background-color: #ff4444; color: white; }
+
+    </style>
+</head>
+<body>
+    
+    <div class="main-container">
+        
+        <div class="left-panel">
+            <h1>TYPE-MOON 冬木聖杯戰爭：文字沙盒</h1>
+
+            <div class="top-dashboard" style="margin-bottom: 10px; gap: 15px;">
+                <div class="status-box" style="flex: 2.2;">
+                    <div class="section-title">System Status</div>
+                    <div class="hud-panel hud-grid">
+                        <div>
+                            <div style="color: #aaaaaa;">[御主] ：<span style="color: #ffffff;" id="hud-master-name">-</span></div>
+                            <div style="color: #aaaaaa;">[生命] HP：<span style="color: #ffffff;" id="hud-master-hp">-</span></div>
+                            <div style="color: #aaaaaa;">[魔力] MP：<span style="color: #ffffff;" id="hud-master-mp">-</span></div>
+                            <div style="color: #aaaaaa;">[行動] AP：<span id="hud-master-ap" style="color: #ff5c3b; font-weight: bold;">-</span></div>
+                            <div style="color: #aaaaaa;">[令咒] ：<span style="color: #ffffff;" id="hud-master-seals">-</span></div>
+                        </div>
+                        <div>
+                            <div style="color: #aaaaaa;">[從者] ：<span style="color: #ffffff;" id="hud-servant-name">-</span></div>
+                            <div style="color: #aaaaaa;">[生命] HP：<span style="color: #ffffff;" id="hud-servant-hp">-</span></div>
+                            <div style="color: #aaaaaa;">[魔力] MP：<span style="color: #ffffff;" id="hud-servant-mp">-</span></div>
+                            <hr style="border-color: #444444; margin: 6px 0;">
+                            <div style="color: #aaaaaa;">[目前位置] <span style="color: #ffffff; font-weight: bold;" id="hud-location">-</span></div>
+                            <div style="color: #aaaaaa;">[時間] <span style="color: #ffffff; font-weight: bold;" id="hud-time">-</span></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="action-box" style="flex: 1;">
+                    <div class="section-title">【行動指令】</div>
+                    <div class="action-panel">
+                        <button onclick="endNight()">結束今夜行動</button>
+                        <button onclick="undo()">時空回溯 (Undo)</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-title" style="margin-bottom: 5px;">【戰術地圖】</div>
+            <div id="map-wrapper" style="width: 720px; height: 350px; overflow: hidden; border: 1px solid #ffffff; background-color: #000000;">
+                <div id="map-container" style="position: relative; width: 900px; height: 460px; transform: scale(0.76); transform-origin: top left;">
+                    
+                    <svg style="position: absolute; width: 100%; height: 100%; pointer-events: none;">
+                        <line x1="140" y1="55"  x2="80"  y2="175" style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="140" y1="55"  x2="85"  y2="375" style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="140" y1="55"  x2="220" y2="265" style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="140" y1="55"  x2="320" y2="55"  style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="140" y1="55"  x2="280" y2="135" style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="85"  y1="375" x2="440" y2="325" style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="85"  y1="375" x2="220" y2="265" style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="440" y1="325" x2="220" y2="265" style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="220" y1="265" x2="280" y2="135" style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="220" y1="265" x2="400" y2="175" style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="320" y1="55"  x2="400" y2="175" style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="320" y1="55"  x2="280" y2="135" style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="320" y1="55"  x2="580" y2="205" style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="280" y1="135" x2="400" y2="175" style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="400" y1="175" x2="440" y2="325" style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="400" y1="175" x2="580" y2="205" style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="440" y1="325" x2="580" y2="205" style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="580" y1="205" x2="720" y2="205" style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="720" y1="205" x2="780" y2="65"  style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="720" y1="205" x2="820" y2="315" style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="720" y1="205" x2="680" y2="375" style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="820" y1="315" x2="680" y2="375" style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> <line x1="780" y1="65"  x2="820" y2="315" style="stroke: #ffffff; stroke-width: 1; stroke-dasharray: 4;" /> 
+                    </svg>
+
+                    <div style="position: absolute; left: 100px; top: 40px;"><button id="map-btn-2" onclick="move(2)">柳洞寺</button></div>
+                    <div style="position: absolute; left: 20px; top: 160px;"><button id="map-btn-10" onclick="move(10)">圓藏山大空洞</button></div>
+                    <div style="position: absolute; left: 20px; top: 360px;"><button id="map-btn-6" onclick="move(6)">愛因茲貝倫城</button></div>
+                    <div style="position: absolute; left: 280px; top: 40px;"><button id="map-btn-1" onclick="move(1)">衛宮邸</button></div>
+                    <div style="position: absolute; left: 240px; top: 120px;"><button id="map-btn-11" onclick="move(11)">商店街</button></div>
+                    <div style="position: absolute; left: 220px; top: 250px;"><button id="map-btn-3" onclick="move(3)">穗群原學園</button></div>
+                    <div style="position: absolute; left: 360px; top: 160px;"><button id="map-btn-4" onclick="move(4)">間桐邸</button></div>
+                    <div style="position: absolute; left: 400px; top: 310px;"><button id="map-btn-5" onclick="move(5)">遠坂邸</button></div>
+                    <div style="position: absolute; left: 540px; top: 190px;"><button id="map-btn-7" onclick="move(7)">冬木大橋</button></div>
+                    <div style="position: absolute; left: 740px; top: 50px;"><button id="map-btn-13" onclick="move(13)">冬木港口</button></div>
+                    <div style="position: absolute; left: 680px; top: 190px;"><button id="map-btn-8" onclick="move(8)">新都中央</button></div>
+                    <div style="position: absolute; left: 780px; top: 300px;"><button id="map-btn-9" onclick="move(9)">冬木教會</button></div>
+                    <div style="position: absolute; left: 640px; top: 360px;"><button id="map-btn-12" onclick="move(12)">幽靈洋館</button></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="section-title">【戰鬥敘述與通訊】</div>
+            <div id="narrative-box"></div>
+        </div>
+    </div> 
+
+    <div id="custom-alert-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; justify-content: center; align-items: center;">
+        <div style="background-color: #0b0c10; border: 1px solid #ff4444; padding: 25px; width: 400px; text-align: center; font-family: '標楷體', 'KaiTi', serif; box-shadow: 0 0 20px rgba(255, 68, 68, 0.4);">
+            <h3 style="color: #ff4444; margin-top: 0; border-bottom: 1px solid #ff4444; padding-bottom: 10px;">[系統告知]</h3>
+            <p id="custom-alert-text" style="color: #ffffff; font-size: 16px; line-height: 1.6; margin: 20px 0;"></p>
+            <button onclick="closeAlert()" style="width: 60%; background-color: #1f2833; color: #ffffff; border-color: #ff4444; margin-top: 10px;">確認 (Acknowledge)</button>
+        </div>
+    </div>
+    
+    <div id="combat-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 2000; justify-content: center; align-items: center; font-family: '標楷體', 'KaiTi', serif;">
+        <div style="width: 850px; height: 550px; display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 260px; gap: 15px; border: 2px solid #555555; background-color: #000000; padding: 20px; box-shadow: 0 0 30px rgba(255, 68, 68, 0.15);">
+            
+            <div style="grid-column: 1; grid-row: 1; border: 1px solid #ffffff; background-color: #0b0c10; padding: 15px; display: flex; flex-direction: column; min-height: 0;">
+                <h3 style="margin-top: 0; color: #ffffff; border-bottom: 1px dashed #555; padding-bottom: 8px;">【戰術交戰紀錄】</h3>
+                <div id="combat-log-box" style="overflow-y: auto; flex-grow: 1; color: #dddddd; font-size: 15px; line-height: 1.6; padding-right: 5px;"></div>
+            </div>
+            
+            <div style="grid-column: 2; grid-row: 1; border: 1px solid #ff4444; background-color: #1a0505; padding: 15px;">
+                <h3 style="margin-top: 0; color: #ff4444; border-bottom: 1px dashed #ff4444; padding-bottom: 8px;">【敵對實體】</h3>
+                <div style="font-size: 16px; line-height: 2.2; color: #ffffff; margin-top: 15px;">
+                    <div style="color: #ff9999;">[類別]: <span id="combat-enemy-type" style="color: #ffffff;">-</span></div>
+                    <div style="color: #ff9999;">[真名]: <span id="combat-enemy-name" style="color: #ff4444; font-weight: bold;">???</span></div>
+                    <div style="color: #ff9999;">[狀態]: <span id="combat-enemy-hp" style="color: #ffffff;">-</span></div>
+                </div>
+            </div>
+
+            <div style="grid-column: 1 / 3; grid-row: 2; border: 1px solid #4faaf7; background-color: #05101a; padding: 15px; display: flex; gap: 20px;">
+                
+                <div style="flex: 1.5; border-right: 1px dashed #4faaf7; padding-right: 20px;">
+                    <h3 style="margin-top: 0; color: #4faaf7; border-bottom: 1px dashed #4faaf7; padding-bottom: 8px;">【御主資訊】</h3>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 14px; line-height: 1.6; color: #ffffff;">
+                        <div><span style="color: #88ccff;">[御主]:</span> <span id="combat-player-name">-</span></div>
+                        <div><span style="color: #88ccff;">[ATK]:</span> <span id="combat-player-atk">-</span></div>
+                        <div><span style="color: #88ccff;">[HP]:</span> <span id="combat-player-hp">-</span></div>
+                        <div><span style="color: #88ccff;">[MP]:</span> <span id="combat-player-mp">-</span></div>
+                        <div style="grid-column: 1 / 3;"><span style="color: #88ccff;">[禮裝欄]:</span> <span id="combat-player-ce">-</span></div>
+                    </div>
+                </div>
+
+                <div style="flex: 1; display: flex; flex-direction: column; min-height: 0;">
+                    <h3 style="margin-top: 0; color: #ffffff; border-bottom: 1px dashed #555; padding-bottom: 8px;">【戰術指令集】</h3>
+                    <div id="combat-menu-container" style="overflow-y: auto; flex-grow: 1; padding-right: 5px;">
+                        
+                        <div id="menu-main" style="display: flex; flex-direction: column; gap: 10px;">
+                            <button onclick="executeCombat('attack')" style="background-color: #4faaf7; color: #000; font-weight: bold; border: none;">一般攻擊 (Attack)</button>
+                            <button onclick="switchCombatMenu('menu-magecraft')" style="background-color: #b266ff; color: #000; font-weight: bold; border: none;">施展魔術 (Magecraft) ➔</button>
+                            <button onclick="executeCombat('command_servant')" style="background-color: #e6b800; color: #000; font-weight: bold; border: none;">使役英靈 (Command Servant)</button>
+                            <button onclick="executeCombat('command_spell')" style="background-color: #ff3333; color: #fff; font-weight: bold; border: none;">使用令咒 (Command Spell)</button>
+                            <button onclick="fleeCombat()" style="background-color: #222; color: #fff; border: 1px solid #555;">脫離戰線 (Retreat)</button>
+                        </div>
+
+                        <div id="menu-magecraft" style="display: none; flex-direction: column; gap: 10px;">
+                            <button onclick="switchCombatMenu('menu-reinforce')" style="background-color: #b266ff; color: #000; font-weight: bold; border: none;">強化 (Reinforcement) ➔</button>
+                            <button onclick="switchCombatMenu('menu-trace')" style="background-color: #b266ff; color: #000; font-weight: bold; border: none;">投影 (Tracing) ➔</button>
+                            <button disabled style="background-color: #444; color: #888; border: 1px solid #666; cursor: not-allowed;">【???】</button>
+                            <button onclick="switchCombatMenu('menu-main')" style="background-color: #222; color: #fff; border: 1px solid #555;">✖ 返回上層 (Cancel)</button>
+                        </div>
+
+                        <div id="menu-reinforce" style="display: none; flex-direction: column; gap: 10px;">
+                            
+                            <div style="background-color: #0b0c10; border: 1px solid #b266ff; padding: 10px; border-radius: 4px;">
+                                <div style="text-align: center; margin-bottom: 10px; font-weight: bold; color: #b266ff;">
+                                    注入魔力 (Invest MP): <span id="reinforce-mp-display" style="color: #ffffff; font-size: 18px; text-shadow: 0 0 5px #b266ff;">3</span> 
+                                </div>
+                                <input type="range" id="reinforce-mp-slider" min="3" max="20" value="3" oninput="updateReinforceDisplay(this.value)" style="width: 100%; cursor: pointer; accent-color: #b266ff;">
+                                <div style="display: flex; justify-content: space-between; font-size: 12px; color: #888; margin-top: 5px;">
+                                    <span>3 (Min)</span>
+                                    <span>20 (Max)</span>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; gap: 10px;">
+                                <button onclick="triggerReinforcement('body')" style="flex: 1; background-color: #1f2833; color: #fff; border: 1px solid #b266ff; font-size: 14px; padding: 8px;">強化肉體 (Body)</button>
+                                <button onclick="triggerReinforcement('weapon')" style="flex: 1; background-color: #1f2833; color: #fff; border: 1px solid #b266ff; font-size: 14px; padding: 8px;">強化武裝 (Weapon)</button>
+                            </div>
+                            
+                            <button onclick="switchCombatMenu('menu-magecraft')" style="background-color: #222; color: #fff; border: 1px solid #555;">✖ 取消強化 (Cancel)</button>
+                        </div>
+
+                        <div id="menu-trace" style="display: none; flex-direction: column; gap: 10px;">
+                            <button onclick="executeCombat('trace_stick')" style="background-color: #1f2833; color: #fff; border: 1px solid #b266ff;">木棍 [-5 MP, +5 ATK, 10% BLK]</button>
+                            <button onclick="executeCombat('trace_bow')" style="background-color: #1f2833; color: #fff; border: 1px solid #b266ff;">弓矢 [-5 MP, +5 ATK, 100% ACC, 2% BLK]</button>
+                            <button onclick="executeCombat('trace_knife')" style="background-color: #1f2833; color: #fff; border: 1px solid #b266ff;">菜刀 [-5 MP, +10 ATK, 5% BLK]</button>
+                            <button onclick="switchCombatMenu('menu-magecraft')" style="background-color: #222; color: #fff; border: 1px solid #555;">✖ 取消投影 (Cancel)</button>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const gameState = {
+            
+            // --- 御主名冊 (Master Registry) ---
+            masters: {
+                shirou: { 
+                    name: "衛宮士郎", seals: 3, locationID: 1, 
+                    str: 15, end: 20, agi: 30, mna: 10, lck: 20, circuit: 27, 
+                    origin: "劍 (Sword)", magecraft: "強化/投影", 
+                    equippedCE: "【???】", 
+                    weaponSlot: null,
+                    magecraftList: [
+                        { id: "reinforcement", name: "強化 (Reinforcement)", cost: "3~20 MP", target: "Weapon/Self" },
+                        { id: "tracing", name: "投影 (Tracing)", cost: "5 MP", target: "WeaponSlot" },
+                        { id: "ubw", name: "??? (Unlimited Blade Works)", cost: "50 MP", target: "Field" }
+                    ]
+                },
+                rin:    { name: "遠坂凜",   hp: 120, maxHp: 120, mp: 240, maxMp: 240, seals: 3, locationID: 5, 
+                          str: 15, end: 15, agi: 20, mna: 50, lck: 40, circuit: 100, 
+                          origin: "轉換 (Conversion)", magecraft: "五大元素", equippedCE: "紅寶石吊墜" }, 
+                sakura: { name: "間桐櫻",   hp: 200, maxHp: 200, mp: 500, maxMp: 500, seals: 3, locationID: 4, 
+                          str: 10, end: 15, agi: 10, mna: 80, lck: 10, circuit: 80, 
+                          origin: "虛數 (Imaginary Numbers)", magecraft: "虛數", equippedCE: "無" }, 
+                shinji: { name: "間桐慎二", hp: 80,  maxHp: 80,  mp: 0, maxMp: 0, seals: 3, locationID: 4, 
+                          str: 10, end: 10, agi: 10, mna: 0, lck: 20, circuit: 0, 
+                          origin: "無 (None)", magecraft: "無", equippedCE: "偽臣之書" }, 
+                illya:  { name: "伊莉雅",   hp: 300, maxHp: 300, mp: 999, maxMp: 999, seals: 3, locationID: 6, 
+                          str: 10, end: 15, agi: 15, mna: 100, lck: 30, circuit: 999, 
+                          origin: "小聖杯 (Homunculus)", magecraft: "煉金術", equippedCE: "無" }, 
+                kuzuki: { name: "葛木宗一郎",hp: 150, maxHp: 150, mp: 0, maxMp: 0, seals: 0, locationID: 2, 
+                          str: 30, end: 30, agi: 40, mna: 0, lck: 20, circuit: 0, 
+                          origin: "無", magecraft: "無", equippedCE: "蛇蠍強化 (Caster賦予)" }, 
+                kirei:  { name: "言峰綺禮", hp: 180, maxHp: 180, mp: 120, maxMp: 120, seals: 3, locationID: 9, 
+                          str: 40, end: 40, agi: 40, mna: 30, lck: 10, circuit: 20, 
+                          origin: "開啟 (Opening)", magecraft: "靈媒治療", equippedCE: "黑鍵" }  
+            },
+
+            // --- 從者名冊 (Servant Registry) ---
+            servants: {
+                saber:     { name: "Saber (阿爾托莉雅)", hp: 800, maxHp: 800, mp: 400, maxMp: 400, locationID: 1, 
+                             str: 50, end: 40, agi: 30, mna: 40, lck: 20, 
+                             noblePhantasms: [{name: "誓約勝利之劍 (Excalibur)", rank: "A++", type: "對城寶具"}], 
+                             classSkills: ["對魔力 A", "騎乘 B"], personalSkills: ["直感 A", "魔力放出 A", "領導力 B"] }, 
+                archer:    { name: "Archer (衛宮)", hp: 700, maxHp: 700, mp: 450, maxMp: 450, locationID: 5, 
+                             str: 30, end: 30, agi: 30, mna: 40, lck: 30, 
+                             noblePhantasms: [{name: "無限劍製 (Unlimited Blade Works)", rank: "E~A++", type: "結界寶具"}], 
+                             classSkills: ["對魔力 D", "單獨行動 B"], personalSkills: ["千里眼 C", "魔術 C-", "心眼(真) B"] }, 
+                lancer:    { name: "Lancer (庫丘林)", hp: 750, maxHp: 750, mp: 300, maxMp: 300, locationID: 9, 
+                             str: 40, end: 30, agi: 50, mna: 30, lck: 10, 
+                             noblePhantasms: [{name: "刺穿死棘之槍 (Gae Bolg)", rank: "B", type: "對人寶具"}], 
+                             classSkills: ["對魔力 C"], personalSkills: ["戰鬥續行 A", "重整旗鼓 C", "盧恩魔術 B"] }, 
+                rider:     { name: "Rider (美杜莎)", hp: 720, maxHp: 720, mp: 400, maxMp: 400, locationID: 4, 
+                             str: 30, end: 30, agi: 50, mna: 40, lck: 40, 
+                             noblePhantasms: [{name: "騎英之韁繩 (Bellerophon)", rank: "A+", type: "對軍寶具"}], 
+                             classSkills: ["對魔力 B", "騎乘 A+"], personalSkills: ["魔眼 A+", "怪力 B", "神性 E-"] }, 
+                caster:    { name: "Caster (美狄亞)", hp: 500, maxHp: 500, mp: 999, maxMp: 999, locationID: 2, 
+                             str: 10, end: 30, agi: 30, mna: 50, lck: 40, 
+                             noblePhantasms: [{name: "萬符必將破戒 (Rule Breaker)", rank: "C", type: "對魔術寶具"}], 
+                             classSkills: ["陣地作成 A", "道具作成 A"], personalSkills: ["高速神言 A", "金羊皮 EX"] }, 
+                assassin:  { name: "Assassin (佐佐木小次郎)", hp: 600, maxHp: 600, mp: 100, maxMp: 100, locationID: 2, 
+                             str: 30, end: 50, agi: 50, mna: 10, lck: 50, 
+                             noblePhantasms: [{name: "燕返 (Tsubame Gaeshi)", rank: "-", type: "對人魔劍"}], 
+                             classSkills: ["氣息遮斷 D"], personalSkills: ["燕返 (特殊技)", "心眼(偽) A", "透化 B+"] }, 
+                berserker: { name: "Berserker (赫拉克勒斯)", hp: 1200, maxHp: 1200, mp: 200, maxMp: 200, locationID: 6, 
+                             str: 50, end: 50, agi: 50, mna: 40, lck: 20, 
+                             noblePhantasms: [{name: "十二試煉 (God Hand)", rank: "B", type: "對人寶具"}], 
+                             classSkills: ["狂化 B"], personalSkills: ["戰鬥續行 A", "心眼(偽) B", "勇猛 A+"] }, 
+                gilgamesh: { name: "吉爾伽美什 (金閃閃)", hp: 850, maxHp: 850, mp: 600, maxMp: 600, locationID: 9, 
+                             str: 40, end: 30, agi: 30, mna: 50, lck: 50, 
+                             noblePhantasms: [{name: "天地乖離開闢之星 (Ea)", rank: "EX", type: "對界寶具"}, {name: "王之財寶 (Gate of Babylon)", rank: "E~A++", type: "對人寶具"}], 
+                             classSkills: ["對魔力 C", "單獨行動 A+"], personalSkills: ["黃金律 A", "領導力 A+", "神性 B"] }  
+            },
+
+            // --- 戰術指針與時鐘 (Runtime Pointers) ---
+            activeMasterID: "shirou",
+            activeServantID: "saber",
+            currentTurn: 1,  
+            gameYear: 2004,
+            gameMonth: 1,
+            gameDay: 31,
+            gameHour: 20,
+            gameMinute: 0,
+            actionHistory: [],
+            combatTarget: null 
+        };
+        
+        // --- 聖杯戰線地圖拓譜 (Map Grid Nodes & Paths) ---
+        const fuyukiMap = {
+            1: { name: "衛宮邸", type: "" }, 2: { name: "柳洞寺", type: "" }, 3: { name: "穗群原學園", type: "" },
+            4: { name: "間桐邸", type: "" }, 5: { name: "遠坂邸", type: "" }, 6: { name: "愛因茲貝倫城", type: "" },
+            7: { name: "冬木大橋", type: "" }, 8: { name: "新都中央", type: "" }, 9: { name: "冬木教會", type: "" },
+            10: { name: "圓藏山大空洞", type: "" }, 11: { name: "商店街", type: "" }, 12: { name: "幽靈洋館", type: "" },
+            13: { name: "冬木港口", type: "" }
+        };
+        const mapPaths = {
+            1: [2, 4, 7, 11], 2: [1, 3, 6, 10, 11], 3: [2, 4, 5, 6, 11], 4: [1, 3, 5, 7, 11], 5: [3, 4, 6, 7], 
+            6: [2, 3, 5], 7: [1, 4, 5, 8], 8: [7, 9, 12, 13], 9: [8, 12, 13], 10: [2], 11: [1, 2, 3, 4], 
+            12: [8, 9], 13: [8, 9]                 
+        };
+
+        // ==========================================================================
+        // [JS-2] UI 渲染引擎 (UI RENDER ENGINE)
+        // ==========================================================================
+        
+        // 渲染主畫面數據與地圖鎖定
+        function renderHUD() {
+            const master = gameState.masters[gameState.activeMasterID];
+            const servant = gameState.servants[gameState.activeServantID];
+            const currNode = fuyukiMap[master.locationID];
+
+            document.getElementById("hud-master-name").innerText = master.name;
+            document.getElementById("hud-master-hp").innerText = `${master.hp} / ${master.maxHp}`;
+            document.getElementById("hud-master-mp").innerText = master.mp;
+            document.getElementById("hud-master-ap").innerText = `${master.ap} AP`;
+            document.getElementById("hud-master-seals").innerText = `I `.repeat(master.seals);
+
+            document.getElementById("hud-servant-name").innerText = servant.name;
+            document.getElementById("hud-servant-hp").innerText = `${servant.hp} / ${servant.maxHp}`;
+            document.getElementById("hud-servant-mp").innerText = `${servant.mp} / ${servant.maxMp}`;
+            
+            document.getElementById("hud-location").innerText = `${currNode.name}`;
+            
+            const hh = String(gameState.gameHour).padStart(2, '0');
+            const mm = String(gameState.gameMinute).padStart(2, '0');
+            document.getElementById("hud-time").innerText = `第 ${gameState.currentTurn} 夜 - ${hh}:${mm}`;
+
+            for (let i = 1; i <=13; i++) {
+                const btn = document.getElementById(`map-btn-${i}`);
+                if (btn) {
+                    if (i === master.locationID) {
+                        btn.disabled = true;              
+                        btn.style.backgroundColor = "#f4f4f4"; 
+                        btn.style.color = "#0b0c10";      
+                    } else {
+                        btn.disabled = false;             
+                        btn.style.backgroundColor = "#1f2833";
+                        btn.style.color = "#ffffff";
+                    }
+                }
+            }
+        }
+
+        // ==========================================================================
+        // [JS-3] 戰報與系統印表機 (LOGGING ENGINE)
+        // ==========================================================================
+        
+        // 主視窗：戰術敘述印表機 (支援 HTML 渲染與淡出)
+        function logAction(messages, isTurn = true) {
+            const box = document.getElementById("narrative-box");
+            if (isTurn) {
+                const blocks = box.getElementsByClassName("action-block");
+                for (let i = 0; i < blocks.length; i++) blocks[i].style.opacity = "0.4"; 
+                
+                const errorBlocks = box.getElementsByClassName("error-block");
+                for (let i = 0; i < errorBlocks.length; i++) errorBlocks[i].style.opacity = "0.4"; 
+            }
+
+            const wrapper = document.createElement("div");
+            wrapper.className = isTurn ? "action-block" : "error-block"; 
+            wrapper.style.cssText = "margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed #555555; transition: opacity 0.3s; opacity: 1;";
+            
+            const yy = gameState.gameYear;
+            const mo = String(gameState.gameMonth).padStart(2, '0');
+            const dd = String(gameState.gameDay).padStart(2, '0');
+            const hh = String(gameState.gameHour).padStart(2, '0');
+            const mm = String(gameState.gameMinute).padStart(2, '0');
+            const timeStr = `${yy}/${mo}/${dd} ${hh}:${mm}`;
+            
+            messages.forEach(msg => {
+                const entry = document.createElement("div");
+                entry.innerHTML = `[${timeStr}] ${msg}`;
+                entry.style.cssText = "color: #ffffff; border-left: 2px solid #ffffff; padding-left: 8px; margin-bottom: 6px;";
+                wrapper.appendChild(entry);
+            });
+            
+            box.appendChild(wrapper);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        // 系統跳出式警示 (Alert Modal)
+        function logSystem(message) {
+            document.getElementById("custom-alert-text").innerText = message;
+            document.getElementById("custom-alert-overlay").style.display = "flex";
+        }
+        function closeAlert() {
+            document.getElementById("custom-alert-overlay").style.display = "none";
+        }
+
+        // ==========================================================================
+        // [JS-4] 移動與因果判定 (MOVEMENT MECHANICS)
+        // ==========================================================================
+        
+        // 點擊地圖按鈕觸發
+        function move(targetID) {
+            const master = gameState.masters[gameState.activeMasterID];
+            const servant = gameState.servants[gameState.activeServantID]; 
+            const currentID = master.locationID; 
+
+            if (master.ap <= 0) { logSystem("行動點已歸零。魔術迴路達到臨界極限，請結束今夜行動。"); return; }
+            if (gameState.gameHour >= 2 && gameState.gameHour < 20) { logSystem("凌晨兩點已過。街上魔力消散，今夜的聖杯戰爭行動時間已結束。"); return; }
+
+            const validPaths = mapPaths[currentID];
+            if (!validPaths.includes(targetID)) { logSystem(`地形限制，無法從 ${fuyukiMap[currentID].name} 直接跨越至 ${fuyukiMap[targetID].name}。`); return; }
+
+            // 時空存檔
+            gameState.actionHistory.push({ 
+                masterLoc: master.locationID, servantLoc: servant.locationID, ap: master.ap,
+                year: gameState.gameYear, month: gameState.gameMonth, day: gameState.gameDay,
+                hour: gameState.gameHour, minute: gameState.gameMinute, currentTurn: gameState.currentTurn
+            });
+
+            // 執行位移與時間流逝
+            master.ap -= 1;
+            master.locationID = targetID; 
+            servant.locationID = targetID; 
+
+            gameState.gameMinute += 20;
+            if (gameState.gameMinute >= 60) {
+                gameState.gameMinute -= 60; gameState.gameHour += 1;
+                if (gameState.gameHour >= 24) {
+                    gameState.gameHour = 0; gameState.gameDay += 1;
+                    if (gameState.gameMonth === 1 && gameState.gameDay > 31) { gameState.gameMonth = 2; gameState.gameDay = 1; }
+                }
+            }
+
+            // 產生戰報與注入攻擊按鈕
+            let logs = [];
+            logs.push(`[移動]: 消耗 1 AP。抵達 -> ${fuyukiMap[targetID].name} (剩餘: ${master.ap} AP)`);
+            
+            for (let key in gameState.masters) {
+                if (key !== gameState.activeMasterID && gameState.masters[key].locationID === targetID) {
+                    logs.push(`[警報]: 遭遇敵對御主【${gameState.masters[key].name}】！ <button class="engage-btn" onclick="startCombat('${key}', 'master')">發起攻擊</button>`);
+                }
+            }
+            for (let key in gameState.servants) {
+                if (key !== gameState.activeServantID && gameState.servants[key].locationID === targetID) {
+                    logs.push(`[警報]: 遭遇到敵對從者【${gameState.servants[key].name}】! <button class="engage-btn" onclick="startCombat('${key}', 'servant')">發起攻擊</button>`);
+                }
+            }
+
+            logAction(logs, true);
+            renderHUD();
+        }
+
+// ==========================================================================
+        // [JS-5] 戰鬥控制核心 (COMBAT SYSTEM ENGINE)
+        // ==========================================================================
+        
+        // --- 5.1 戰鬥子選單與按鈕控制 ---
+        function switchCombatMenu(menuId) {
+            document.getElementById('menu-main').style.display = 'none';
+            document.getElementById('menu-magecraft').style.display = 'none';
+            document.getElementById('menu-reinforce').style.display = 'none';
+            document.getElementById('menu-trace').style.display = 'none';
+            document.getElementById(menuId).style.display = 'flex';
+        }
+        function disableCombatButtons() {
+            document.getElementById("combat-menu-container").style.pointerEvents = "none";
+            document.getElementById("combat-menu-container").style.opacity = "0.5";
+        }
+        function enableCombatButtons() {
+            document.getElementById("combat-menu-container").style.pointerEvents = "auto";
+            document.getElementById("combat-menu-container").style.opacity = "1";
+        }
+        function updateReinforceDisplay(value) {
+            document.getElementById('reinforce-mp-display').innerText = value;
+        }
+
+        // --- 5.2 戰鬥數值獲取引擎 (純邏輯解耦) ---
+        function getPlayerCombatStats() {
+            const player = gameState.masters[gameState.activeMasterID];
+            let bStr = 0, bAgi = 0, wMult = 1;
+            
+            // 累加 Buff 狀態
+            if (player.activeBuffs) {
+                player.activeBuffs.forEach(b => {
+                    if (b.type === 'body') { bStr += b.strBonus; bAgi += b.agiBonus; }
+                    else if (b.type === 'weapon') { wMult = Math.max(wMult, b.multiplier); }
+                });
+            }
+            
+            let atk = player.str + bStr;
+            let blk = 0; let acc = 100;
+            
+            if (player.weaponSlot) {
+                atk += Math.floor(player.weaponSlot.atkBonus * wMult);
+                blk = player.weaponSlot.blkBonus || 0;
+                if (player.weaponSlot.accBonus) acc += player.weaponSlot.accBonus; 
+            }
+            
+            // 起源加成：持劍狀態 1.5 倍攻擊力
+            if (player.origin === "劍 (Sword)" && player.weaponSlot && ["sword", "knife"].includes(player.weaponSlot.type)) {
+                atk = Math.floor(atk * 1.5);
+            }
+
+            let agi = player.agi + bAgi;
+            let eva = agi + (player.lck * 0.25);
+            return { atk, agi, eva, acc, blk };
+        }
+
+        function getEnemyCombatStats() {
+            const enemy = gameState.combatTarget.type === 'master' ? gameState.masters[gameState.combatTarget.id] : gameState.servants[gameState.combatTarget.id];
+            return {
+                atk: enemy.atk || enemy.str,
+                agi: enemy.agi,
+                eva: enemy.eva || (enemy.agi + (enemy.lck * 0.25)),
+                acc: enemy.acc || 100,
+                blk: enemy.blk || 0
+            };
+        }
+
+        // --- 5.3 戰鬥介面專用刷新器 ---
+        function updateCombatUI() {
+            const player = gameState.masters[gameState.activeMasterID];
+            document.getElementById("combat-player-hp").innerText = `${player.hp} / ${player.maxHp}`;
+            document.getElementById("combat-player-mp").innerText = `${player.mp} / ${player.maxMp}`;
+            
+            const stats = getPlayerCombatStats();
+            let equipText = player.equippedCE; 
+            
+            let weaponMultiplier = 1;
+            if (player.activeBuffs) {
+                player.activeBuffs.forEach(b => {
+                    if (b.type === 'weapon') weaponMultiplier = Math.max(weaponMultiplier, b.multiplier);
+                });
+            }
+
+            if (player.weaponSlot) {
+                let buffTag = weaponMultiplier > 1 ? `[強化 x${weaponMultiplier}]` : "";
+                let originTag = (player.origin === "劍 (Sword)" && ["sword", "knife"].includes(player.weaponSlot.type)) ? " [起源共鳴 1.5x]" : "";
+                equipText += ` | 武裝: 【${player.weaponSlot.name}】${buffTag}${originTag}`; 
+            }
+            
+            let atkDisplay = stats.atk;
+            if ((player.activeBuffs && player.activeBuffs.length > 0) || weaponMultiplier > 1 || equipText.includes("起源共鳴")) {
+                atkDisplay = `<span style="color: #ffaa00; font-weight: bold;">${stats.atk} ▲</span>`;
+            }
+            
+            document.getElementById("combat-player-atk").innerHTML = atkDisplay;
+            document.getElementById("combat-player-ce").innerText = equipText;
+        }
+
+        // --- 5.4 回合制狀態機 (Turn Initiative Engine) ---
+        function startCombat(targetID, targetType) {
+            gameState.combatTarget = { id: targetID, type: targetType };
+            gameState.combatState = { turnCount: 1 }; 
+            
+            const enemy = targetType === 'master' ? gameState.masters[targetID] : gameState.servants[targetID];
+            const player = gameState.masters[gameState.activeMasterID];
+
+            switchCombatMenu('menu-main');
+            document.getElementById("combat-log-box").innerHTML = "";
+
+            document.getElementById("combat-enemy-type").innerText = targetType === 'master' ? "魔術師 (Master)" : "英靈 (Servant)";
+            document.getElementById("combat-enemy-name").innerText = "???";
+            document.getElementById("combat-enemy-hp").innerText = `${enemy.hp} / ${enemy.maxHp}`;
+            document.getElementById("combat-player-name").innerText = player.name;
+            
+            updateCombatUI();
+            document.getElementById("combat-overlay").style.display = "flex";
+            logCombat("實體接觸確認，空間魔力濃度急遽上升。");
+            
+            // 首回合：絕對 AGI 比較
+            let pAgi = getPlayerCombatStats().agi;
+            let eAgi = getEnemyCombatStats().agi;
+
+            if (pAgi >= eAgi) {
+                logCombat(`【先攻判定】: 我方敏捷佔優，取得先手！`);
+                logCombat(`──────── 【第 1 回合 : 我方行動】 ────────`);
+                enableCombatButtons();
+            } else {
+                logCombat(`【先攻判定】: 敵方敏捷壓制，失去先手！`);
+                logCombat(`──────── 【第 1 回合 : 敵方行動】 ────────`);
+                disableCombatButtons();
+                setTimeout(() => { processEnemyTurn(); }, 800);
+            }
+        }
+
+        function determineNextTurn() {
+            if (!gameState.combatTarget) return; // 戰鬥已結束
+            
+            const player = gameState.masters[gameState.activeMasterID];
+            const enemy = gameState.combatTarget.type === 'master' ? gameState.masters[gameState.combatTarget.id] : gameState.servants[gameState.combatTarget.id];
+            if (player.hp <= 0 || enemy.hp <= 0) return;
+
+            let pAgi = getPlayerCombatStats().agi;
+            let eAgi = getEnemyCombatStats().agi;
+            let roll = Math.random() * (pAgi + eAgi);
+
+            gameState.combatState.turnCount++;
+
+            if (roll <= pAgi) {
+                logCombat(`──────── 【第 ${gameState.combatState.turnCount} 回合 : 我方行動】 ────────`);
+                enableCombatButtons();
+            } else {
+                logCombat(`──────── 【第 ${gameState.combatState.turnCount} 回合 : 敵方行動】 ────────`);
+                disableCombatButtons();
+                setTimeout(() => { processEnemyTurn(); }, 800);
+            }
+        }
+
+        function processEnemyTurn() {
+            const player = gameState.masters[gameState.activeMasterID];
+            const enemy = gameState.combatTarget.type === 'master' ? gameState.masters[gameState.combatTarget.id] : gameState.servants[gameState.combatTarget.id];
+
+            let pStats = getPlayerCombatStats();
+            let eStats = getEnemyCombatStats();
+
+            let hitChance = Math.max(0, Math.min(100, eStats.acc - pStats.eva));
+            let roll = Math.random() * 100;
+
+            if (roll <= hitChance) {
+                let dmg = eStats.atk;
+                
+                // Avalon 隱藏絕對防禦判定
+                if (player.equippedCE && player.equippedCE.includes("???") && player.hp <= player.maxHp * 0.2) {
+                    logCombat(`【！！！】體內的【???】發出耀眼光芒！絕對防禦結界展開，敵方攻擊被完全無效化！`);
+                    dmg = 0;
+                } else {
+                    // 格檔判定 (需消耗 1 AP)
+                    if (player.ap > 0 && Math.random() * 100 <= pStats.blk) {
+                        player.ap -= 1; 
+                        dmg = Math.floor(dmg * 0.3); 
+                        logCombat(`[敵方攻擊]: ${enemy.name} 發起攻擊！我方武器觸發格檔 (AP -1)，減輕受到 ${dmg} 點傷害！`);
+                    } else {
+                        logCombat(`[敵方攻擊]: ${enemy.name} 的攻擊命中！我方受到 ${dmg} 點傷害！`);
+                    }
+                }
+
+                player.hp -= dmg;
+                if (player.hp < 0) player.hp = 0;
+                updateCombatUI();
+                renderHUD();
+
+                if (player.hp <= 0) {
+                    logCombat("【戰鬥敗北】我方生命值歸零...");
+                    logSystem("你已陣亡。冬木市的聖杯戰爭對你而言結束了。請重整網頁重新開始。");
+                    disableCombatButtons();
+                    return;
+                }
+            } else {
+                logCombat(`[敵方攻擊]: ${enemy.name} 發起攻擊，但我方以優勢敏捷 (${pStats.agi}) 成功閃避！`);
+            }
+
+            setTimeout(() => { determineNextTurn(); }, 1000);
+        }
+
+        function endPlayerTurn() {
+            const player = gameState.masters[gameState.activeMasterID];
+
+            // 結算 Buff 壽命
+            if (player.activeBuffs) {
+                player.activeBuffs = player.activeBuffs.filter(buff => {
+                    buff.duration -= 1;
+                    if (buff.duration <= 0) {
+                        logCombat(`[狀態消散]: 【${buff.name}】的魔力已耗盡，效果解除。`);
+                        return false;
+                    }
+                    return true;
+                });
+            }
+
+            updateCombatUI();
+            renderHUD(); 
+            
+            // 延遲以製造回合節奏感
+            disableCombatButtons();
+            setTimeout(() => { determineNextTurn(); }, 600);
+        }
+
+        // --- 5.5 玩家戰術指令 ---
+        function executeCombat(actionType) {
+            if (actionType === 'attack') executePlayerAttack();
+            else if (actionType.startsWith('trace_')) castTracing(actionType);
+            else logCombat(`[系統提示]: 此功能尚未實裝。`);
+        }
+
+        function executePlayerAttack() {
+            const player = gameState.masters[gameState.activeMasterID];
+            const enemy = gameState.combatTarget.type === 'master' ? gameState.masters[gameState.combatTarget.id] : gameState.servants[gameState.combatTarget.id];
+
+            if (player.ap <= 0) {
+                logCombat("[系統警告]: 行動點數 (AP) 已耗盡！你無法發起攻擊，強制略過回合。");
+                endPlayerTurn();
+                return;
+            }
+
+            player.ap -= 1;
+            let pStats = getPlayerCombatStats();
+            let eStats = getEnemyCombatStats();
+
+            let hitChance = Math.max(0, Math.min(100, pStats.acc - eStats.eva));
+            let roll = Math.random() * 100;
+
+            if (roll <= hitChance) {
+                let dmg = pStats.atk;
+                logCombat(`[我方攻擊]: 武器精準命中！對 ${enemy.name} 造成了 ${dmg} 點傷害！`);
+                enemy.hp -= dmg;
+                if (enemy.hp < 0) enemy.hp = 0;
+                document.getElementById("combat-enemy-hp").innerText = `${enemy.hp} / ${enemy.maxHp}`;
+
+                if (enemy.hp <= 0) {
+                    logCombat(`【戰鬥勝利】: 成功擊敗 ${enemy.name}！`);
+                    disableCombatButtons();
+                    setTimeout(() => {
+                        logAction([`[交戰結果]: 戰鬥勝利！成功擊退了敵對實體【${enemy.name}】。`], false);
+                        document.getElementById("combat-overlay").style.display = "none";
+                        gameState.combatTarget = null;
+                        document.querySelectorAll('.engage-btn').forEach(btn => btn.remove());
+                        player.weaponSlot = null; player.activeBuffs = [];
+                        renderHUD();
+                    }, 2000);
+                    return;
+                }
+            } else {
+                logCombat(`[我方攻擊]: 攻擊落空，被 ${enemy.name} 閃避了！`);
+            }
+            endPlayerTurn();
+        }
+
+        function triggerReinforcement(targetType) {
+            const mpInvested = parseInt(document.getElementById('reinforce-mp-slider').value, 10);
+            castReinforcement(targetType, mpInvested);
+            switchCombatMenu('menu-main');
+        }
+
+        function castReinforcement(targetType, mpInvested) {
+            const player = gameState.masters[gameState.activeMasterID];
+            if (player.ap <= 0) {
+                logCombat("[系統警告]: 行動點數 (AP) 已耗盡，強制略過回合。");
+                endPlayerTurn(); return;
+            }
+            if (player.mp < mpInvested) {
+                logCombat(`[系統警告]: 強化失敗。魔力不足。`);
+                endPlayerTurn(); return;
+            }
+
+            player.ap -= 1;
+            player.mp -= mpInvested;
+            
+            const successRate = 100 - (mpInvested * 2.5);
+            const roll = Math.random() * 100;
+            
+            if (roll > successRate) {
+                logCombat(`[魔術詠唱]: 消耗 ${mpInvested} MP。強化失敗！魔力暴走消散。(成功率 ${successRate}%)`);
+                endPlayerTurn(); return;
+            }
+
+            if (!player.activeBuffs) player.activeBuffs = [];
+            let logMsg = "";
+
+            if (targetType === 'body') {
+                let strGain = 0; let agiGain = 0;
+                for(let i = 0; i < mpInvested; i++) { if (Math.random() < 0.5) strGain++; else agiGain++; }
+                player.activeBuffs.push({ name: "肉體強化", type: "body", strBonus: strGain, agiBonus: agiGain, duration: 3 });
+                logMsg = `[魔術詠唱]: 肉體強化成功！(STR +${strGain}, AGI +${agiGain})`;
+            } else if (targetType === 'weapon') {
+                if (!player.weaponSlot) { logCombat(`[系統警告]: 強化失敗。未持有實體武裝！`); endPlayerTurn(); return; }
+                const multiplier = 1 + (mpInvested / 10); 
+                player.activeBuffs.push({ name: "武裝強化", type: "weapon", multiplier: multiplier, duration: 3 });
+                logMsg = `[魔術詠唱]: 武裝強化成功！(武器性能提升至 ${multiplier} 倍)`;
+            }
+
+            logCombat(logMsg);
+            endPlayerTurn();
+        }
+
+        function castTracing(weaponId) {
+            const player = gameState.masters[gameState.activeMasterID];
+            if (player.ap <= 0) { logCombat("[系統警告]: 行動點數 (AP) 已耗盡，強制略過回合。"); endPlayerTurn(); return; }
+            if (player.mp < 5) { logCombat(`[系統警告]: 投影失敗。魔力不足。`); endPlayerTurn(); return; }
+
+            const weaponsDB = {
+                'trace_stick': { name: "木棍", atkBonus: 5, accBonus: 0, blkBonus: 10, type: "blunt" },
+                'trace_bow':   { name: "弓矢", atkBonus: 5, accBonus: 100, blkBonus: 2, type: "bow" },
+                'trace_knife': { name: "菜刀", atkBonus: 10, accBonus: 0, blkBonus: 5, type: "sword" }
+            };
+
+            player.ap -= 1;
+            player.mp -= 5;
+            player.weaponSlot = weaponsDB[weaponId];
+
+            logCombat(`[魔術詠唱]: 消耗 5 MP。成功投影武裝了【${weaponsDB[weaponId].name}】！`);
+            switchCombatMenu('menu-main');
+            endPlayerTurn();
+        }
+
+        function fleeCombat() {
+            const player = gameState.masters[gameState.activeMasterID];
+            if (player.ap > 0) player.ap -= 1; 
+            
+            document.getElementById("combat-overlay").style.display = "none";
+            gameState.combatTarget = null;
+            if (player.weaponSlot) player.weaponSlot = null; 
+            if (player.activeBuffs) player.activeBuffs = []; 
+            
+            document.querySelectorAll('.engage-btn').forEach(btn => btn.remove());
+            const box = document.getElementById("narrative-box");
+            if (box.lastChild && box.lastChild.className === "action-block") box.lastChild.style.opacity = "0.4";
+
+            logAction(["[交戰結果]: 我方主動脫離戰線，戰鬥結束 (武裝與強化全數解除)。"], false);
+            renderHUD(); 
+        }
+
+        function logCombat(msg) {
+            const box = document.getElementById("combat-log-box");
+            const entry = document.createElement("div");
+            entry.innerText = `>> ${msg}`;
+            entry.style.cssText = "margin-bottom: 5px; border-bottom: 1px dotted #333; padding-bottom: 5px;";
+            box.appendChild(entry);
+            box.scrollTop = box.scrollHeight;
+        }
+        // ==========================================================================
+        // [JS-6] 系統控制機制 (SYSTEM CONTROLS)
+        // ==========================================================================
+        
+        function endNight() {
+            const master = gameState.masters[gameState.activeMasterID];
+            const servant = gameState.servants[gameState.activeServantID];
+            
+            gameState.actionHistory.push({
+                masterLoc: master.locationID, servantLoc: servant.locationID, ap: master.ap,
+                year: gameState.gameYear, month: gameState.gameMonth, day: gameState.gameDay,
+                hour: gameState.gameHour, minute: gameState.gameMinute, currentTurn: gameState.currentTurn
+            });
+
+            if (gameState.gameHour >= 20) {
+                gameState.gameDay += 1;
+                if (gameState.gameMonth === 1 && gameState.gameDay > 31) { gameState.gameMonth = 2; gameState.gameDay = 1; }
+            }
+            
+            gameState.currentTurn += 1;
+            gameState.gameHour = 20;
+            gameState.gameMinute = 0;
+            master.ap = 30 + master.end;
+
+            logAction([`[系統宣告]: 迎接第 ${gameState.currentTurn} 夜。因果律重置，行動點已補滿。`], true);
+            renderHUD();
+        }
+
+        function undo() {
+            if (gameState.actionHistory.length === 0) { logSystem("時空紀錄為空或已達起點，無法進行回溯。"); return; }
+
+            const snapshot = gameState.actionHistory.pop();
+            const master = gameState.masters[gameState.activeMasterID];
+            const servant = gameState.servants[gameState.activeServantID];
+
+            master.locationID = snapshot.masterLoc;
+            servant.locationID = snapshot.servantLoc;
+            master.ap = snapshot.ap;
+            gameState.gameYear = snapshot.year; gameState.gameMonth = snapshot.month; gameState.gameDay = snapshot.day;
+            gameState.gameHour = snapshot.hour; gameState.gameMinute = snapshot.minute; gameState.currentTurn = snapshot.currentTurn;
+
+            const box = document.getElementById("narrative-box");
+            while (box.lastChild && box.lastChild.className === "error-block") box.removeChild(box.lastChild);
+            if (box.lastChild && box.lastChild.className === "action-block") box.removeChild(box.lastChild);
+
+            const remainingBlocks = box.getElementsByClassName("action-block");
+            if (remainingBlocks.length > 0) remainingBlocks[remainingBlocks.length - 1].style.opacity = "1";
+
+            renderHUD();
+        }
+
+        // ==========================================================================
+        // [JS-7] 核心點火儀式 (INITIALIZATION BOOTSTRAP)
+        // ==========================================================================
+        
+        window.onload = function() {
+            // 全自動數值衍生系統 (Derived Stats Generation)
+            for (let key in gameState.masters) {
+                let m = gameState.masters[key];
+                m.maxHp = m.end * 5;     
+                m.hp = m.maxHp;
+                m.maxMp = m.mna * 5;     
+                m.mp = m.maxMp;
+                m.atk = m.str;           
+                m.acc = 100;             
+                m.eva = m.agi + (m.lck * 0.25); 
+                m.blk = 0;               
+            }
+            
+            for (let key in gameState.servants) {
+                let s = gameState.servants[key];
+                s.atk = s.str;
+                s.acc = 100;
+                s.eva = s.agi + (s.lck * 0.25);
+                s.blk = 0;
+            }
+
+            const master = gameState.masters[gameState.activeMasterID];
+            master.ap = 30 + master.end;
+            
+            renderHUD();
+            logAction([`[系統紀錄]: 沙盒載入成功。目前控制核心: ${master.name}，初始 AP: ${master.ap}`], true);
+        };
+    </script>
+</body>
+</html>
